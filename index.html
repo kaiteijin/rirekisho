@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>かんたん履歴書</title>
+<meta name="claude:search" content="日本式の履歴書を作るアプリ。項目を入力するとA4の履歴書の形で表示され、印刷やPDF保存ができる。和暦と西暦の切り替え、写真の貼り付けに対応。">
+<style>
+:root{--bg:#e8edf1;--panel:#fff;--ink:#1d2733;--line:#aab6c2;--ai:#1f4e79;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141a21;--panel:#1f2832;--ink:#e8edf2;--line:#4a5867;--ai:#8fbfe8;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141a21;--panel:#1f2832;--ink:#e8edf2;--line:#4a5867;--ai:#8fbfe8;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:22px;margin:0;color:var(--ai)}
+h2{font-size:16px;margin:0 0 8px;color:var(--ai)}
+section{background:var(--panel);padding:14px;margin-top:12px;border-top:3px solid var(--ai)}
+label{display:block;font-size:13px;margin-top:8px}
+input,textarea,select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px;max-width:100%}
+input:not([type=file]),textarea{width:100%}
+button{cursor:pointer;margin-top:8px}
+.row{display:grid;grid-template-columns:72px 56px 1fr 40px;gap:6px;margin-bottom:6px;align-items:start}
+.row input{min-width:0}.row button{margin:0}
+.wrap{overflow:auto;margin-top:12px}
+#sheet{width:720px;background:#fff;color:#000;padding:28px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:13px}
+#sheet table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:14px}
+#sheet td,#sheet th{border:1px solid #000;padding:5px 8px;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap;height:28px;text-align:left}
+#sheet th{font-weight:normal;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px}
+.title{font-size:24px;letter-spacing:.5em}
+.photo{width:113px;height:151px;border:1px dashed #555;display:grid;place-items:center;margin:0 0 8px auto;font-size:11px}
+.photo img{width:100%;height:100%;object-fit:cover}
+@page{size:A4;margin:10mm}
+@media print{:root{padding:0}body{background:#fff}main{padding:0;max-width:none}.noprint{display:none}.wrap{overflow:visible;margin:0;zoom:1!important}#sheet{width:100%;padding:0;zoom:1!important}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<div class="noprint">
+<h1>かんたん履歴書</h1>
+<div>入力すると下の履歴書に反映されます。内容はこの端末のブラウザに保存されます。</div>
+<section><h2>基本情報</h2><div id="basic"></div>
+<label>年の表し方<select data-k="era"><option value="w">和暦</option><option value="s">西暦</option></select></label>
+<label>写真<input type="file" id="photo" accept="image/*"></label></section>
+<section><h2>学歴（年は西暦で入力）</h2><div id="edu"></div><button data-add="edu">学歴を追加</button></section>
+<section><h2>職歴（年は西暦で入力）</h2><div id="job"></div><button data-add="job">職歴を追加</button></section>
+<section><h2>免許・資格</h2><div id="lic"></div><button data-add="lic">資格を追加</button></section>
+<section><h2>アピール</h2><div id="free"></div></section>
+<section><h2>印刷・PDF保存</h2><div>下のボタンを押し、印刷画面で「PDFに保存」を選んでください。</div><button onclick="print()">印刷・PDF保存</button> <button id="reset">入力をすべて消す</button></section>
+</div>
+<div class="wrap"><div id="sheet"></div></div>
+</main>
+<script>
+const KEY='rirekisho';
+const blank=()=>({era:'w',edu:[{}],job:[{}],lic:[{}]});
+let d=blank();
+try{d=Object.assign(d,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+const field=(k,n,t)=>`<label>${n}${t==='area'?`<textarea rows="3" data-k="${k}"></textarea>`:`<input type="${t||'text'}" data-k="${k}">`}</label>`;
+$('#basic').innerHTML=[['date','作成日','date'],['kana','ふりがな'],['name','氏名'],['birth','生年月日','date'],['sex','性別（任意）'],['akana','住所のふりがな'],['zip','郵便番号'],['addr','住所'],['tel','電話番号','tel'],['mail','メール','email']].map(a=>field(...a)).join('');
+const EX={why:[['未経験','未経験ですが、〇〇の仕事に関心があり応募しました。一日も早く仕事を覚えられるよう努力します。'],['経験を生かす','これまで〇〇の仕事を〇年経験しました。この経験を生かして貢献したいと考え、応募しました。'],['家から近い','自宅から近く、長く安定して働けると考え応募しました。'],['人と接する','人と接することが好きで、〇〇の経験から丁寧な対応を心がけています。'],['まじめさ','時間を守り、任された仕事は最後までやり遂げることを大切にしています。'],['ブランク','しばらく仕事を離れていましたが、生活が落ち着いたため、改めて働きたいと考えています。']],wish:[['特になし','貴社の規定に従います。'],['曜日','勤務は週〇日、〇曜日を希望します。'],['時間','勤務時間は〇時から〇時を希望します。'],['休み','家庭の事情により、〇曜日は休みを希望します。'],['扶養内','扶養の範囲内での勤務を希望します。'],['連絡時間','お電話は〇時以降にお願いいたします。']]};
+const picker=k=>`<select data-ex="${k}" aria-label="例文を選んで追加"><option value="">例文を選んで追加</option>${EX[k].map((e,i)=>`<option value="${i}">${e[0]}：${e[1]}</option>`).join('')}</select>`;
+$('#free').innerHTML=field('why','志望の動機・自己PR','area')+picker('why')+field('wish','本人希望欄','area')+picker('wish')+'<div>例文の「〇〇」は、ご自分の内容に書き換えてください。</div>';
+document.addEventListener('change',e=>{const k=e.target.dataset.ex;if(!k||!e.target.value)return;d[k]=(d[k]?d[k]+'\n':'')+EX[k][e.target.value][1];e.target.value='';$(`[data-k="${k}"]`).value=d[k];save();draw()});
+function lists(){for(const k of['edu','job','lic'])$('#'+k).innerHTML=d[k].map((r,i)=>`<div class="row">${[['y','年'],['m','月'],['t','内容']].map(([f,n])=>`<input aria-label="${n}" placeholder="${n}" data-l="${k}" data-i="${i}" data-f="${f}" value="${esc(r[f])}"${f!=='t'?' inputmode="numeric"':''}>`).join('')}<button data-del="${k}" data-i="${i}" aria-label="削除">×</button></div>`).join('')}
+function year(y){y=+y;if(!y)return'';if(d.era==='s')return y;const [n,b]=y>=2019?['令和',2018]:y>=1989?['平成',1988]:['昭和',1925];return n+(y-b===1?'元':y-b)}
+function date(v){if(!v)return'　　年　月　日';const[y,m,day]=v.split('-').map(Number);return`${year(y)}年${m}月${day}日`}
+function age(){if(!d.birth)return'';const a=new Date(d.birth),b=d.date?new Date(d.date):new Date();let n=b.getFullYear()-a.getFullYear();if(b.getMonth()<a.getMonth()||(b.getMonth()===a.getMonth()&&b.getDate()<a.getDate()))n--;return`（満${n}歳）`}
+const tr=(y,m,t,s='')=>`<tr><td>${y}</td><td>${m}</td><td style="${s}">${t}</td></tr>`;
+const head=t=>`<table><colgroup><col style="width:17%"><col style="width:9%"><col></colgroup><tr><th>年</th><th>月</th><th>${t}</th></tr>`;
+const used=k=>d[k].filter(r=>r.y||r.m||r.t).map(r=>tr(year(r.y),esc(r.m),esc(r.t)));
+function draw(){
+const e=used('edu'),j=used('job'),l=used('lic');
+let h=[tr('','','学歴','text-align:center'),...e,tr('','','職歴','text-align:center'),...(j.length?j:[tr('','','なし')]),tr('','','以上','text-align:right')];
+while(h.length<16)h.push(tr('','',''));
+while(l.length<6)l.push(tr('','',''));
+$('#sheet').innerHTML=`<div class="top"><span class="title">履歴書</span><span>${date(d.date)}現在</span></div>
+<div class="photo">${d.photo?`<img src="${esc(d.photo)}" alt="証明写真">`:'写真<br>縦4cm×横3cm'}</div>
+<table><colgroup><col style="width:18%"><col></colgroup>
+<tr><th>ふりがな</th><td>${esc(d.kana)}</td></tr><tr><th>氏名</th><td style="font-size:22px;height:52px">${esc(d.name)}</td></tr>
+<tr><th>生年月日</th><td>${date(d.birth)}生 ${age()}　${esc(d.sex)}</td></tr>
+<tr><th>ふりがな</th><td>${esc(d.akana)}</td></tr><tr><th>現住所</th><td style="height:52px">〒${esc(d.zip)}\n${esc(d.addr)}</td></tr>
+<tr><th>電話</th><td>${esc(d.tel)}</td></tr><tr><th>メール</th><td>${esc(d.mail)}</td></tr></table>
+${head('学歴・職歴')}${h.join('')}</table>${head('免許・資格')}${l.join('')}</table>
+<table><tr><td style="height:120px">志望の動機・自己PR\n${esc(d.why)}</td></tr><tr><td style="height:90px">本人希望記入欄\n${esc(d.wish)}</td></tr></table>`;
+fit()}
+function fit(){$('#sheet').style.zoom=Math.min(1,$('.wrap').clientWidth/720)}
+function fill(){document.querySelectorAll('[data-k]').forEach(el=>el.value=d[el.dataset.k]||'');lists();draw()}
+document.addEventListener('input',e=>{const x=e.target.dataset;if(x.k)d[x.k]=e.target.value;else if(x.l)d[x.l][x.i][x.f]=e.target.value;else return;save();draw()});
+let armed=false;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
+if(x.add)d[x.add].push({});else if(x.del)d[x.del].splice(x.i,1);
+else if(b.id==='reset'){if(!armed){armed=true;b.textContent='もう一度押すと消えます';return}armed=false;b.textContent='入力をすべて消す';d=blank();$('#photo').value=''}
+save();fill()});
+$('#photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=300;c.height=400;const s=Math.max(300/i.width,400/i.height);c.getContext('2d').drawImage(i,(300-i.width*s)/2,(400-i.height*s)/2,i.width*s,i.height*s);d.photo=c.toDataURL('image/jpeg',.85);save();draw()};i.src=r.result};r.readAsDataURL(f)});
+addEventListener('resize',fit);
+fill();
+</script>
+</body>
+</html>
