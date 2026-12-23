@@ -28,7 +28,12 @@ button{cursor:pointer;margin-top:8px}
 #sheet td,#sheet th{border:1px solid #000;padding:5px 8px;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap;height:28px;text-align:left}
 #sheet th{font-weight:normal;text-align:center}
 .top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px}
-.title{font-size:24px;letter-spacing:.5em}
+.title{font-size:34px;font-weight:bold;letter-spacing:.5em}
+#sheet table{border:2.5px solid #000}
+#sheet th{font-size:11px;background:#e9ecef;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#sheet td{font-size:14px}
+#sheet tr.kana td{font-size:11px;height:20px}
+#sheet b{font-size:15px}
 .photo{width:113px;height:151px;border:1px dashed #555;display:grid;place-items:center;margin:0 0 8px auto;font-size:11px}
 .photo img{width:100%;height:100%;object-fit:cover}
 @page{size:A4;margin:10mm}
@@ -60,7 +65,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
 const field=(k,n,t)=>`<label>${n}${t==='area'?`<textarea rows="3" data-k="${k}"></textarea>`:`<input type="${t||'text'}" data-k="${k}">`}</label>`;
-$('#basic').innerHTML=[['date','作成日','date'],['kana','ふりがな'],['name','氏名'],['birth','生年月日','date'],['sex','性別（任意）'],['akana','住所のふりがな'],['zip','郵便番号'],['addr','住所'],['tel','電話番号','tel'],['mail','メール','email']].map(a=>field(...a)).join('');
+$('#basic').innerHTML=[['date','作成日','date'],['kana','ふりがな'],['name','氏名'],['birth','生年月日','date'],['sex','性別（任意）'],['akana','住所のふりがな'],['zip','郵便番号（7桁を入れると住所が入ります）'],['addr','住所'],['tel','電話番号','tel'],['mail','メール','email']].map(a=>field(...a)).join('');
 const EX={why:[['未経験','未経験ですが、〇〇の仕事に関心があり応募しました。一日も早く仕事を覚えられるよう努力します。'],['経験を生かす','これまで〇〇の仕事を〇年経験しました。この経験を生かして貢献したいと考え、応募しました。'],['家から近い','自宅から近く、長く安定して働けると考え応募しました。'],['人と接する','人と接することが好きで、〇〇の経験から丁寧な対応を心がけています。'],['まじめさ','時間を守り、任された仕事は最後までやり遂げることを大切にしています。'],['ブランク','しばらく仕事を離れていましたが、生活が落ち着いたため、改めて働きたいと考えています。']],wish:[['特になし','貴社の規定に従います。'],['曜日','勤務は週〇日、〇曜日を希望します。'],['時間','勤務時間は〇時から〇時を希望します。'],['休み','家庭の事情により、〇曜日は休みを希望します。'],['扶養内','扶養の範囲内での勤務を希望します。'],['連絡時間','お電話は〇時以降にお願いいたします。']]};
 const picker=k=>`<select data-ex="${k}" aria-label="例文を選んで追加"><option value="">例文を選んで追加</option>${EX[k].map((e,i)=>`<option value="${i}">${e[0]}：${e[1]}</option>`).join('')}</select>`;
 $('#free').innerHTML=field('why','志望の動機・自己PR','area')+picker('why')+field('wish','本人希望欄','area')+picker('wish')+'<div>例文の「〇〇」は、ご自分の内容に書き換えてください。</div>';
@@ -74,18 +79,18 @@ const head=t=>`<table><colgroup><col style="width:17%"><col style="width:9%"><co
 const used=k=>d[k].filter(r=>r.y||r.m||r.t).map(r=>tr(year(r.y),esc(r.m),esc(r.t)));
 function draw(){
 const e=used('edu'),j=used('job'),l=used('lic');
-let h=[tr('','','学歴','text-align:center'),...e,tr('','','職歴','text-align:center'),...(j.length?j:[tr('','','なし')]),tr('','','以上','text-align:right')];
+let h=[tr('','','学歴','text-align:center;font-weight:bold;font-size:16px;letter-spacing:.5em'),...e,tr('','','職歴','text-align:center;font-weight:bold;font-size:16px;letter-spacing:.5em'),...(j.length?j:[tr('','','なし')]),tr('','','以上','text-align:right')];
 while(h.length<16)h.push(tr('','',''));
 while(l.length<6)l.push(tr('','',''));
 $('#sheet').innerHTML=`<div class="top"><span class="title">履歴書</span><span>${date(d.date)}現在</span></div>
 <div class="photo">${d.photo?`<img src="${esc(d.photo)}" alt="証明写真">`:'写真<br>縦4cm×横3cm'}</div>
 <table><colgroup><col style="width:18%"><col></colgroup>
-<tr><th>ふりがな</th><td>${esc(d.kana)}</td></tr><tr><th>氏名</th><td style="font-size:22px;height:52px">${esc(d.name)}</td></tr>
+<tr class="kana"><th>ふりがな</th><td>${esc(d.kana)}</td></tr><tr><th>氏名</th><td style="font-size:30px;font-weight:bold;height:64px;vertical-align:middle">${esc(d.name)}</td></tr>
 <tr><th>生年月日</th><td>${date(d.birth)}生 ${age()}　${esc(d.sex)}</td></tr>
-<tr><th>ふりがな</th><td>${esc(d.akana)}</td></tr><tr><th>現住所</th><td style="height:52px">〒${esc(d.zip)}\n${esc(d.addr)}</td></tr>
+<tr class="kana"><th>ふりがな</th><td>${esc(d.akana)}</td></tr><tr><th>現住所</th><td style="height:52px">〒${esc(d.zip)}\n${esc(d.addr)}</td></tr>
 <tr><th>電話</th><td>${esc(d.tel)}</td></tr><tr><th>メール</th><td>${esc(d.mail)}</td></tr></table>
 ${head('学歴・職歴')}${h.join('')}</table>${head('免許・資格')}${l.join('')}</table>
-<table><tr><td style="height:120px">志望の動機・自己PR\n${esc(d.why)}</td></tr><tr><td style="height:90px">本人希望記入欄\n${esc(d.wish)}</td></tr></table>`;
+<table><tr><td style="height:120px"><b>志望の動機・自己PR</b>\n${esc(d.why)}</td></tr><tr><td style="height:90px"><b>本人希望記入欄</b>\n${esc(d.wish)}</td></tr></table>`;
 fit()}
 function fit(){$('#sheet').style.zoom=Math.min(1,$('.wrap').clientWidth/720)}
 function fill(){document.querySelectorAll('[data-k]').forEach(el=>el.value=d[el.dataset.k]||'');lists();draw()}
@@ -97,6 +102,21 @@ else if(b.id==='reset'){if(!armed){armed=true;b.textContent='もう一度押す�
 save();fill()});
 $('#photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=300;c.height=400;const s=Math.max(300/i.width,400/i.height);c.getContext('2d').drawImage(i,(300-i.width*s)/2,(400-i.height*s)/2,i.width*s,i.height*s);d.photo=c.toDataURL('image/jpeg',.85);save();draw()};i.src=r.result};r.readAsDataURL(f)});
 addEventListener('resize',fit);
+let auto={};
+function zipFill(v){
+const z=String(v).normalize('NFKC').replace(/\D/g,'');
+if(z.length!==7)return;
+window.zipDone=r=>{
+if(String(d.zip).normalize('NFKC').replace(/\D/g,'')!==z)return;
+const a=r&&r.results&&r.results[0];if(!a)return;
+const next={addr:a.address1+a.address2+a.address3,akana:(a.kana1+a.kana2+a.kana3).normalize('NFKC').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))};
+for(const k in next){if(d[k]&&d[k]!==auto[k])continue;d[k]=auto[k]=next[k];$(`[data-k="${k}"]`).value=next[k]}
+save();draw()};
+const s=document.createElement('script');
+s.src='https://zipcloud.ibsnet.co.jp/api/search?zipcode='+z+'&callback=zipDone';
+s.onload=s.onerror=()=>s.remove();
+document.body.appendChild(s)}
+document.addEventListener('input',e=>{if(e.target.dataset.k==='zip')zipFill(e.target.value)});
 fill();
 </script>
 </body>
